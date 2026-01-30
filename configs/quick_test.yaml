@@ -1,0 +1,74 @@
+# Quick test configuration (10 papers, fast)
+
+data:
+  source: "peerread"
+  split: "test"
+  max_papers: 60
+  conferences:
+    - "ICLR 2017"
+
+llm:
+  provider: "openai"
+  model: "gpt-5-nano-2025-08-07"
+  temperature: 0.0
+  max_tokens: 2048
+
+inference:
+  strategies:
+    - "zero_shot"
+    - "zero_shot_iclr"
+    - "few_shot_iclr"
+    - "few_shot_full_text"
+    - "few_shot"
+  include_human_baseline: true
+  # Rewrite human reviews to match generated review style (controls for style bias)
+  style_human_reviews: true
+
+evaluation:
+  methods:
+    - name: "rating_alignment"
+      enabled: true
+    - name: "llm_judge"
+      enabled: true
+      # Use different model family for judging to avoid self-bias
+      judge_provider: "anthropic"
+      judge_model: "claude-haiku-4-5-20251001"
+      sample_papers: 20              # Only evaluate 20 papers
+      stratified_sample: true        # Balance accepted/rejected
+      reference_only: false           # Only compare vs human (not pairwise)
+    - name: "absolute_quality"
+      enabled: true
+      judge_provider: "anthropic"
+      judge_model: "claude-haiku-4-5-20251001"
+    - name: "embedding_similarity"
+      enabled: true
+      reference_type: "human"
+      embedding_model: "text-embedding-3-small"
+      save_embeddings: true
+    - name: "embedding_similarity"
+      enabled: true
+      reference_type: "human_styled"
+      embedding_model: "text-embedding-3-small"
+      save_embeddings: true
+
+output:
+  dir: "./outputs"
+  save_reviews: true
+  format: "json"
+  progressive: true
+  resume: true
+
+debug:
+  enabled: true
+  log_prompts: true
+  log_responses: true
+  log_tokens: true
+  log_latency: true
+
+parallel:
+  enabled: true
+  max_concurrent: 10
+  rate_limit_rpm: 30
+  retry_attempts: 3
+  retry_delay_sec: 5
+

@@ -1,0 +1,192 @@
+# =============================================================================
+# REVIEW GENERATION EVALUATION - CONFIGURATION TEMPLATE
+# =============================================================================
+# This file documents all available configuration options with example values.
+# Copy this file and modify as needed for your experiments.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# DATA SETTINGS
+# -----------------------------------------------------------------------------
+# Configure which papers to load from the PeerRead dataset.
+data:
+  source: "peerread"              # Dataset source (currently only "peerread" supported)
+  split: "test"                   # Dataset split: "train", "dev", or "test"
+  max_papers: null                # Max papers to load (null = all available)
+  conferences:                    # List of conferences to include
+    - "ICLR 2017"                 # Options: "ICLR 2017" (or folder name "iclr_2017")
+
+# -----------------------------------------------------------------------------
+# LLM SETTINGS
+# -----------------------------------------------------------------------------
+# Configure the language model for review generation.
+llm:
+  provider: "openai"              # Provider: "openai" or "anthropic"
+  model: "gpt-4-turbo"            # Model name (provider-specific)
+  temperature: 0.0                # Sampling temperature (0.0 = deterministic)
+  max_tokens: 4096                # Max output tokens per request
+  reasoning_effort: null          # For o1/o3 models: "low", "medium", or "high"
+                                  # Enables extended thinking for chain-of-thought
+
+# Example model names:
+# OpenAI: "gpt-4-turbo", "gpt-4o", "gpt-4o-mini", "o1", "o1-mini", "o3-mini"
+# Anthropic: "claude-sonnet-4-20250514", "claude-3-5-sonnet-20241022"
+
+# -----------------------------------------------------------------------------
+# INFERENCE SETTINGS
+# -----------------------------------------------------------------------------
+# Configure which prompting strategies to run and their options.
+inference:
+  strategies:                     # List of strategies to run (all will be compared)
+    - "zero_shot"                  # Basic: "Write a review for this paper"
+    - "zero_shot_role"            # Role-based: "You are an expert reviewer..."
+    - "zero_shot_iclr"            # ICLR format with structured criteria
+    - "few_shot_iclr"             # ICLR format with example reviews
+    - "few_shot_full_text"        # Few-shot with full paper content in examples
+    - "few_shot"                  # Few-shot with abstract-only examples (default)
+    - "zero_shot_iclr_cot"        # ICLR format with chain-of-thought reasoning
+
+  separator_style: "markdown"     # Prompt section formatting: "markdown" or "xml"
+                                  # markdown: ## Title + --- separators
+                                  # xml: <title>content</title> tags
+
+  include_human_baseline: true    # Include human reviews in LLM judge comparisons
+
+  style_human_reviews: false      # Rewrite human reviews to match generated style
+                                  # Creates "human_styled" strategy for fair comparison
+                                  # Uses 2 random generated reviews as style exemplars
+
+# -----------------------------------------------------------------------------
+# EVALUATION SETTINGS
+# -----------------------------------------------------------------------------
+# Configure which evaluation methods to run.
+evaluation:
+  methods:
+    # Rating Alignment: Compares predicted ratings vs human ratings
+    - name: "rating_alignment"
+      enabled: true               # Enable/disable this evaluation
+
+    # LLM Judge: Pairwise comparison of review quality using LLM-as-judge
+    - name: "llm_judge"
+      enabled: true               # Enable/disable this evaluation
+
+      # Judge model (use different model family to avoid self-bias)
+      judge_provider: "anthropic"         # Override provider for judge
+      judge_model: "claude-sonnet-4-20250514"  # Override model for judge
+      judge_reasoning_effort: null        # Reasoning effort for judge (o1/o3 only)
+
+      # Sampling options (for large datasets)
+      sample_papers: null         # Only evaluate N random papers (null = all)
+      stratified_sample: true     # Balance accepted/rejected papers in sample
+
+      # Comparison mode
+      reference_only: false       # true: only compare strategies vs human baseline
+                                  # false: full pairwise comparisons (N*(N-1)/2)
+
+# -----------------------------------------------------------------------------
+# OUTPUT SETTINGS
+# -----------------------------------------------------------------------------
+# Configure where and how results are saved.
+output:
+  dir: "./outputs"                # Base output directory
+  save_reviews: true              # Save generated reviews to disk
+  format: "json"                  # Output format (currently only "json")
+  progressive: true               # Save results immediately after each generation
+  resume: true                    # Resume from previous run if output folder exists
+
+# Output folder structure:
+# outputs/{config_name}_{timestamp}/
+# ├── config.yaml                 # Copy of config used
+# ├── config.json                 # JSON version of config
+# ├── progress.json               # Progress tracking for resume
+# ├── logs.txt                    # Run logs
+# ├── reviews/
+# │   ├── {strategy}/             # One folder per strategy
+# │   │   ├── paper_{id}.json     # Generated review
+# │   │   └── paper_{id}_debug/   # Debug files (prompt.md, review.md)
+# │   └── gt/                     # Ground truth human reviews
+# ├── llm_judge/                  # Judge comparison results
+# │   ├── paper_{id}_{a}_vs_{b}.json
+# │   └── paper_{id}_{a}_vs_{b}/  # Debug files (prompt.md, response.md)
+# └── results/
+#     ├── evaluation_results.json # All metrics
+#     └── figures/                # Generated visualizations
+
+# -----------------------------------------------------------------------------
+# DEBUG SETTINGS
+# -----------------------------------------------------------------------------
+# Configure debug output and tracing.
+debug:
+  enabled: false                  # Enable debug mode (saves traces to disk)
+  log_prompts: true               # Include full prompts in debug output
+  log_responses: true             # Include full responses in debug output
+  log_tokens: true                # Log token usage
+  log_latency: true               # Log request latency
+
+# When enabled, traces are saved to:
+# outputs/{run}/debug/{timestamp}/traces.jsonl
+
+# -----------------------------------------------------------------------------
+# OBSERVABILITY SETTINGS
+# -----------------------------------------------------------------------------
+# Configure external observability integrations.
+observability:
+  langfuse:
+    enabled: false                # Enable Langfuse tracing
+                                  # Requires LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY
+                                  # in .env file or environment variables
+
+# Langfuse provides:
+# - Real-time trace visualization
+# - Token usage and cost tracking
+# - Latency monitoring
+# - Session grouping by run_id
+
+# -----------------------------------------------------------------------------
+# PARALLELIZATION SETTINGS
+# -----------------------------------------------------------------------------
+# Configure parallel execution for faster processing.
+parallel:
+  enabled: true                   # Enable parallel API calls
+  max_concurrent: 5               # Max concurrent requests
+  rate_limit_rpm: 60              # Rate limit (requests per minute)
+  retry_attempts: 3               # Number of retry attempts on failure
+  retry_delay_sec: 5              # Delay between retries (seconds)
+
+# Recommended settings by provider:
+# OpenAI GPT-4:      max_concurrent=10, rate_limit_rpm=60
+# OpenAI GPT-4o:     max_concurrent=20, rate_limit_rpm=100
+# Anthropic Claude:  max_concurrent=5,  rate_limit_rpm=50
+# For reasoning models (o1/o3), use lower concurrency due to longer requests
+
+# =============================================================================
+# EXAMPLE CONFIGURATIONS
+# =============================================================================
+
+# Quick test (10 papers, fast):
+# data:
+#   max_papers: 10
+# inference:
+#   strategies: ["zero_shot", "few_shot_iclr"]
+# parallel:
+#   max_concurrent: 3
+
+# Full evaluation with style transfer:
+# data:
+#   max_papers: null
+# inference:
+#   strategies: ["zero_shot_iclr", "few_shot_iclr", "zero_shot_iclr_cot"]
+#   style_human_reviews: true
+# evaluation:
+#   methods:
+#     - name: "llm_judge"
+#       sample_papers: 100
+#       stratified_sample: true
+
+# Reasoning model experiment:
+# llm:
+#   provider: "openai"
+#   model: "o1"
+#   reasoning_effort: "high"
+# inference:
+#   strategies: ["zero_shot_iclr_cot"]

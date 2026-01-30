@@ -1,0 +1,88 @@
+# Review Generation Evaluation Configuration
+
+# Dataset settings
+data:
+  source: "peerread"
+  split: "test"
+  max_papers: 20 
+  conferences:
+    - "ICLR 2017"
+
+# LLM settings
+llm:
+  provider: "openai"
+  model: "gpt-5-nano-2025-08-07"
+  temperature: 0.0
+  max_tokens: 128000
+  reasoning_effort: "low"
+
+# Inference: which prompting strategies to run
+inference:
+  strategies:
+    - "zero_shot"
+    - "zero_shot_role"
+    - "zero_shot_iclr"
+    - "few_shot_iclr"
+    - "zero_shot_iclr_cot"
+  include_human_baseline: true
+  separator_style: 
+
+# Evaluation: which methods to run
+evaluation:
+  methods:
+    - name: "rating_alignment"
+      enabled: true
+    - name: "llm_judge"
+      enabled: true
+      # Use different model family for judging to avoid self-bias
+      # (models prefer their own generated content over human reviews)
+      judge_provider: "anthropic"
+      judge_model: "claude-sonnet-4-20250514"
+      # judge_reasoning_effort: "high"
+      # sample_papers: 50          # Only evaluate N random papers (null = all)
+      # stratified_sample: true    # Balance accepted/rejected in sample
+      # reference_only: false      # Only compare vs human (not full pairwise)
+    - name: "absolute_quality"
+      enabled: true
+      judge_provider: "anthropic"
+      judge_model: "claude-sonnet-4-20250514"
+    - name: "embedding_similarity"
+      enabled: true
+      reference_type: "human"
+      embedding_model: "text-embedding-3-small"
+      save_embeddings: true
+    - name: "embedding_similarity"
+      enabled: true
+      reference_type: "human_styled"
+      embedding_model: "text-embedding-3-small"
+      save_embeddings: true
+
+# Output settings
+output:
+  dir: "./outputs"
+  save_reviews: true
+  format: "json"
+  progressive: true
+  resume: true
+
+# Debug settings
+debug:
+  enabled: false
+  log_prompts: true
+  log_responses: true
+  log_tokens: true
+  log_latency: true
+
+# Observability settings
+observability:
+  langfuse:
+    enabled: false  # Set to true and configure LANGFUSE_PUBLIC_KEY/SECRET_KEY in .env
+
+# Parallelization settings
+parallel:
+  enabled: true
+  max_concurrent: 30
+  rate_limit_rpm: 120
+  retry_attempts: 3
+  retry_delay_sec: 5
+

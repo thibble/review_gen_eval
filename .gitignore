@@ -1,0 +1,22 @@
+# Environment
+.env
+.venv/
+
+# Outputs
+outputs/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+.cursorrules

@@ -1,0 +1,75 @@
+# Review Generation Evaluation Configuration (RERUN for Few-Shot Fix)
+
+# Dataset settings
+data:
+  source: "peerread"
+  split: "test"
+  max_papers: 40 
+  max_paper_chars: 800000  # ~200k tokens, leaves room for prompt overhead
+  conferences:
+    - "ICLR 2017"
+
+# LLM settings
+llm:
+  provider: "openai"
+  model: "gpt-5-nano-2025-08-07"
+  temperature: 0.0
+  max_tokens: 128000
+
+# Inference: which prompting strategies to run
+inference:
+  strategies:
+    # Few-shot variants (corrected to abstract-only)
+    - "few_shot"
+    - "few_shot_cot"
+    - "few_shot_role"
+    - "few_shot_role_cot"
+    - "few_shot_iclr"
+    - "few_shot_iclr_cot"
+    # Note: "few_shot_full_text" is intentionally excluded as it was correct
+    # Note: Zero-shot variants excluded as they were correct
+
+  include_human_baseline: false  # Not needed for re-verification
+  style_human_reviews: false
+
+# Evaluation: which methods to run
+evaluation:
+  methods:
+    - name: "rating_alignment"
+      enabled: true
+    # Disabled expensive metrics
+    - name: "llm_judge"
+      enabled: false
+    - name: "absolute_quality"
+      enabled: false
+    - name: "embedding_similarity"
+      enabled: false
+
+# Output settings
+output:
+  dir: "./outputs"
+  save_reviews: true
+  format: "json"
+  progressive: true
+  resume: false # Start fresh for this rerun
+
+# Debug settings
+debug:
+  enabled: false
+  log_prompts: true
+  log_responses: true
+  log_tokens: true
+  log_latency: true
+
+# Observability settings
+observability:
+  langfuse:
+    enabled: true  # Set to true and configure LANGFUSE_PUBLIC_KEY/SECRET_KEY in .env
+
+# Parallelization settings
+parallel:
+  enabled: true
+  max_concurrent: 10
+  rate_limit_rpm: 60
+  retry_attempts: 3
+  retry_delay_sec: 5
